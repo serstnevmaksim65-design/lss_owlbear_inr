@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<style>
+body{margin:0;padding:8px;display:flex;gap:6px;font:14px sans-serif}
+input,button{height:36px;border:0;border-radius:6px;font:inherit}
+input{flex:1;min-width:0;padding:0 8px;border:1px solid #888}
+button{padding:0 10px;color:#fff;cursor:pointer}
+#hurt{background:#c0392b}#heal{background:#27864a}
+</style>
+<input id="n" type="number" min="1" placeholder="Р§РёСЃР»Рѕ">
+<button id="hurt">РЈСЂРѕРЅ</button>
+<button id="heal">Р›РµС‡РёС‚СЊ</button>
+<script type="module">
+import OBR from 'https://esm.sh/@owlbear-rodeo/sdk@3.1.0';
+const keys = new URLSearchParams(location.hash.slice(1));
+const input = document.getElementById('n');
+async function apply(sign) {
+    const amount = Math.abs(Math.floor(Number(input.value)));
+    const ids = await OBR.player.getSelection();
+    if (!amount || !ids?.length) return;
+    await OBR.scene.items.updateItems(ids, drafts => {
+        for (const d of drafts) {
+            const hp = Number(d.metadata[keys.get('hp')]);
+            const max = Number(d.metadata[keys.get('max')]);
+            if (!Number.isFinite(hp) || !Number.isFinite(max)) continue;
+            d.metadata[keys.get('hp')] = Math.max(0, Math.min(max, hp + sign * amount));
+        }
+    });
+    input.value = '';
+}
+OBR.onReady(() => {
+    document.getElementById('hurt').onclick = () => apply(-1);
+    document.getElementById('heal').onclick = () => apply(1);
+    input.onkeydown = e => { if (e.key === 'Enter') apply(-1); };
+});
+</script>
